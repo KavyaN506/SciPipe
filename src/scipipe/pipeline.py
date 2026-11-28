@@ -5,7 +5,16 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+import os
 
+from dotenv import load_dotenv
+
+from scipipe.database.database import (
+    create_database_engine,
+    create_database_tables,
+    create_session_factory,
+)
+from scipipe.database.repository import save_pipeline_run
 import awkward as ak
 import pandas as pd
 
@@ -54,7 +63,7 @@ def run_pipeline(
     config_path: str | Path,
 ) -> dict[str, Any]:
     """Run ingestion, validation, processing, and reporting."""
-
+    load_dotenv()
     # Initialize the pipeline execution.
     config = load_config(config_path)
 
@@ -75,7 +84,7 @@ def run_pipeline(
     validation_config = config.get("validation", {})
     processing_config = config.get("processing", {})
     reporting_config = config.get("reporting", {})
-
+    database_config = config.get("database", {})
     # Determine input format and path.
     input_format = pipeline_config.get(
         "input_format",
@@ -313,6 +322,50 @@ def run_pipeline(
         execution_metadata,
         execution_metadata_path,
     )
+    # --------------------------------------------------
+    # 8. OPTIONAL DATABASE PERSISTENCE
+    # --------------------------------------------------
+
+    database_result = {
+        "enabled": database_config.get("enabled", False),
+        "saved": False,
+    }
+
+    if database_config.get("enabled", False):
+        database_url_env = database_config.get(
+            "url_env",
+            "DATABASE_URL",
+        )
+
+        database_url = os.getenv(database_url_env)
+
+        if not database_url:
+            raise ValueError(
+                f"Database is enabled, but environment variable "
+                f"'{database_url_env}' is not configured"
+            )
+
+        engine = create_database_engine(database_url)
+
+        try:
+            if database_config.get("create_tables", True):
+                create_database_tables(engine)
+
+            session_factory = create_session_factory(engine)
+
+            with session_factory() as session:
+                save_pipeline_run(
+                    session=session,
+                    execution_metadata=execution_metadata,
+                    summary_statistics=summary_statistics,
+                    validation_errors=validation_report["errors"],
+                )
+
+            database_result["saved"] = True
+            database_result["run_id"] = run_id
+
+        finally:
+            engine.dispose()
 
     # --------------------------------------------------
     # 8. RETURN PIPELINE RESULTS
@@ -331,5 +384,6 @@ def run_pipeline(
         "execution_metadata_path": str(
             saved_execution_metadata.resolve()
         ),
+        "database": database_result,
     }
 

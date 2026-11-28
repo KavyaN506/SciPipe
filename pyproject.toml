@@ -1,3 +1,4 @@
+
 [build-system]
 requires = ["setuptools>=68", "wheel"]
 build-backend = "setuptools.build_meta"
@@ -7,6 +8,25 @@ name = "scipipe"
 version = "0.1.0"
 description = "A reproducible scientific data processing pipeline"
 requires-python = ">=3.11"
+dependencies = [
+    "pandas",
+    "numpy",
+    "matplotlib",
+    "uproot",
+    "awkward",
+    "sqlalchemy",
+    "psycopg[binary]",
+    "pyyaml",
+    "python-dotenv",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest",
+]
+
+[project.scripts]
+scipipe = "scipipe.cli:main"
 
 [tool.setuptools]
 package-dir = {"" = "src"}
@@ -18,5 +38,3 @@ where = ["src"]
 pythonpath = ["src"]
 testpaths = ["tests"]
 
-[project.scripts]
-scipipe = "scipipe.cli:main"

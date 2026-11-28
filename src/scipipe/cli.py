@@ -77,7 +77,20 @@ def main(argv: list[str] | None = None) -> int:
             print(f"Processed dataset: {result['output_path']}")
             print(f"Validation report: {result['report_path']}")
             print(f"Statistics report: {result['statistics_path']}")
+            database_result = result["database"]
 
+            if database_result["enabled"]:
+                print(
+                    "Database persistence: "
+                    f"{'SAVED' if database_result['saved'] else 'NOT SAVED'}"
+                )
+
+                if database_result["saved"]:
+                    print(
+                        f"Database run ID: {database_result['run_id']}"
+                    )
+            else:
+                print("Database persistence: DISABLED")
             if validation["errors"]:
                 print("\nValidation errors:")
                 for error in validation["errors"]:

@@ -3,7 +3,13 @@ import yaml
 import pytest
 import pandas as pd
 from scipipe.pipeline import run_pipeline
+from sqlalchemy import select
 
+from scipipe.database.models import (
+    PipelineRun,
+    ValidationResult,
+    ColumnStatistic,
+)
 
 def create_config(tmp_path, csv_content, reject_invalid=False):
     csv_path = tmp_path / "dataset.csv"
@@ -249,3 +255,83 @@ def test_pipeline_saves_execution_metadata(tmp_path):
         saved_metadata = json.load(file)
 
     assert saved_metadata == metadata
+def test_pipeline_persists_run_to_database(
+    tmp_path,
+    monkeypatch,
+):
+    config_path = create_config(
+        tmp_path,
+        "event_id,energy_gev\n"
+        "1001,40.0\n"
+        "1002,60.0\n"
+        "1003,80.0\n",
+    )
+
+    database_path = tmp_path / "scipipe_test.db"
+
+    monkeypatch.setenv(
+        "DATABASE_URL",
+        f"sqlite:///{database_path}",
+    )
+
+    config = yaml.safe_load(config_path.read_text())
+
+    config["database"] = {
+        "enabled": True,
+        "url_env": "DATABASE_URL",
+        "create_tables": True,
+    }
+
+    config_path.write_text(yaml.safe_dump(config))
+
+    result = run_pipeline(config_path)
+
+    assert result["database"]["enabled"] is True
+    assert result["database"]["saved"] is True
+    assert result["database"]["run_id"] == (
+        result["execution_metadata"]["run_id"]
+    )
+
+    from scipipe.database.database import (
+        create_database_engine,
+        create_session_factory,
+    )
+
+    engine = create_database_engine(
+        f"sqlite:///{database_path}"
+    )
+
+    try:
+        session_factory = create_session_factory(engine)
+
+        with session_factory() as session:
+            saved_run = session.get(
+                PipelineRun,
+                result["execution_metadata"]["run_id"],
+            )
+
+            assert saved_run is not None
+            assert saved_run.status == "success"
+            assert saved_run.input_rows == 3
+
+            validation = session.scalars(
+                select(ValidationResult).where(
+                    ValidationResult.run_id
+                    == saved_run.run_id
+                )
+            ).first()
+
+            assert validation is not None
+            assert validation.is_valid is True
+
+            statistics = session.scalars(
+                select(ColumnStatistic).where(
+                    ColumnStatistic.run_id
+                    == saved_run.run_id
+                )
+            ).all()
+
+            assert len(statistics) >= 1
+
+    finally:
+        engine.dispose()

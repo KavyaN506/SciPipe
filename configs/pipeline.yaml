@@ -10,6 +10,19 @@ pipeline:
 validation:
   reject_invalid_records: false
   allow_missing_values: false
+  required_columns:
+    - event_id
+    - energy_gev
+    - eta
+    - weight
+  numeric_columns:
+    - energy_gev
+    - eta
+    - weight
+  unique_columns:
+    - event_id
+  minimum_values:
+    energy_gev: 0
 
 logging:
   level: INFO

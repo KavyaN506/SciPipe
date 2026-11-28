@@ -1,6 +1,6 @@
 import yaml
 import pytest
-
+import pandas as pd
 from scipipe.pipeline import run_pipeline
 
 
@@ -79,3 +79,86 @@ def test_pipeline_can_reject_invalid_dataset(tmp_path):
 
     with pytest.raises(ValueError, match="Dataset validation failed"):
         run_pipeline(config_path)
+def test_pipeline_applies_transformations_and_filters(tmp_path):
+    config_path = create_config(
+        tmp_path,
+        "event_id,energy_gev\n"
+        "1001,45.2\n"
+        "1002,62.8\n"
+        "1003,120.0\n",
+    )
+
+    config = yaml.safe_load(config_path.read_text())
+
+    config["processing"] = {
+        "add_columns": [
+            {
+                "name": "energy_mev",
+                "source": "energy_gev",
+                "operation": "multiply",
+                "factor": 1000,
+            }
+        ],
+        "filters": [
+            {
+                "column": "energy_gev",
+                "minimum": 50,
+            }
+        ],
+    }
+
+    config_path.write_text(yaml.safe_dump(config))
+
+    result = run_pipeline(config_path)
+
+    dataframe = result["dataframe"]
+
+    assert len(dataframe) == 2
+    assert "energy_mev" in dataframe.columns
+    assert dataframe["event_id"].tolist() == [1002, 1003]
+    assert dataframe["energy_mev"].tolist() == [62800.0, 120000.0]
+
+    assert result["processing"]["input_rows"] == 3
+    assert result["processing"]["output_rows"] == 2
+    assert result["processing"]["rows_removed"] == 1
+
+def test_pipeline_saves_processed_csv(tmp_path):
+    config_path = create_config(
+        tmp_path,
+        "event_id,energy_gev\n"
+        "1001,45.2\n"
+        "1002,62.8\n",
+    )
+
+    config = yaml.safe_load(config_path.read_text())
+
+    config["processing"] = {
+        "add_columns": [
+            {
+                "name": "energy_mev",
+                "source": "energy_gev",
+                "operation": "multiply",
+                "factor": 1000,
+            }
+        ],
+        "filters": [
+            {
+                "column": "energy_gev",
+                "minimum": 50,
+            }
+        ],
+    }
+
+    config_path.write_text(yaml.safe_dump(config))
+
+    result = run_pipeline(config_path)
+
+    output_file = result["output_path"]
+
+    assert output_file.endswith("processed.csv")
+
+    saved_dataframe = pd.read_csv(output_file)
+
+    assert len(saved_dataframe) == 1
+    assert saved_dataframe["event_id"].tolist() == [1002]
+    assert saved_dataframe["energy_mev"].tolist() == [62800.0]

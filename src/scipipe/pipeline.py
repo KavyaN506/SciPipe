@@ -9,6 +9,7 @@ from scipipe.config import load_config
 from scipipe.ingestion.csv_reader import read_csv_dataset
 from scipipe.ingestion.root_reader import read_root_dataset
 from scipipe.logging_config import setup_logging
+from scipipe.processing.transforms import apply_transformations
 from scipipe.reporting.json_report import write_validation_report
 from scipipe.validation.schema import validate_dataframe
 
@@ -40,7 +41,7 @@ def _root_arrays_to_dataframe(arrays: ak.Array) -> pd.DataFrame:
 
 
 def run_pipeline(config_path: str | Path) -> dict[str, Any]:
-    """Run ingestion, validation, and report generation."""
+    """Run ingestion, validation, processing, and reporting."""
     config = load_config(config_path)
 
     logging_config = config.get("logging", {})
@@ -51,6 +52,7 @@ def run_pipeline(config_path: str | Path) -> dict[str, Any]:
 
     pipeline_config = config.get("pipeline", {})
     validation_config = config.get("validation", {})
+    processing_config = config.get("processing", {})
     reporting_config = config.get("reporting", {})
 
     input_format = pipeline_config.get(
@@ -87,6 +89,7 @@ def run_pipeline(config_path: str | Path) -> dict[str, Any]:
             f"Unsupported input format: {input_format}"
         )
 
+    # Validate the original dataset before filtering.
     validation_report = validate_dataframe(
         dataframe,
         required_columns=validation_config.get(
@@ -111,28 +114,59 @@ def run_pipeline(config_path: str | Path) -> dict[str, Any]:
         "reports/validation_report.json",
     )
 
-    saved_report = write_validation_report(
-        metadata,
-        validation_report,
-        report_path,
-    )
-
     if (
         not validation_report["valid"]
         and validation_config.get(
             "reject_invalid_records", False
         )
     ):
+        saved_report = write_validation_report(
+            metadata,
+            validation_report,
+            report_path,
+        )
+
         raise ValueError(
             "Dataset validation failed: "
             f"{validation_report['errors']}. "
             f"Report saved to: {saved_report}"
         )
 
+    # Apply transformations and filters after validation.
+    processed_dataframe, processing_metadata = (
+        apply_transformations(
+            dataframe,
+            processing_config,
+        )
+    )
+        # Save the processed dataset.
+    output_directory = Path(
+        pipeline_config.get("output_path", "data/processed")
+    )
+    output_directory.mkdir(parents=True, exist_ok=True)
+
+    processed_file = output_directory / "processed.csv"
+
+    processed_dataframe.to_csv(
+        processed_file,
+        index=False,
+    )
+
+    output_path = str(processed_file.resolve())
+    metadata["processing"] = processing_metadata
+    metadata["output"] = output_path
+    saved_report = write_validation_report(
+        metadata,
+        validation_report,
+        report_path,
+    )
+
     return {
-        "dataframe": dataframe,
+        "dataframe": processed_dataframe,
         "metadata": metadata,
         "validation": validation_report,
+        "processing": processing_metadata,
         "report_path": str(saved_report.resolve()),
+                "output_path": output_path,
     }
 

@@ -1,3 +1,4 @@
+
 import argparse
 import logging
 import sys
@@ -42,14 +43,32 @@ def main(argv: list[str] | None = None) -> int:
 
             metadata = result["metadata"]
             validation = result["validation"]
+            dataframe = result["dataframe"]
+
+            row_count = metadata.get(
+                "row_count",
+                metadata.get("entry_count", len(dataframe)),
+            )
+            column_count = metadata.get(
+                "column_count",
+                len(dataframe.columns),
+            )
 
             print("\nSciPipe Pipeline Summary")
             print("-----------------------")
             print(f"Input format: {metadata['format']}")
-            print(f"Rows processed: {metadata['row_count']}")
-            print(f"Columns: {metadata['column_count']}")
-            print(f"Validation: {'PASSED' if validation['valid'] else 'FAILED'}")
+
+            if metadata["format"] == "root":
+                print(f"ROOT tree: {metadata['tree_name']}")
+
+            print(f"Rows processed: {row_count}")
+            print(f"Columns: {column_count}")
+            print(
+                f"Validation: "
+                f"{'PASSED' if validation['valid'] else 'FAILED'}"
+            )
             print(f"Report saved: {result['report_path']}")
+
             if validation["errors"]:
                 print("\nValidation errors:")
                 for error in validation["errors"]:
@@ -70,3 +89,4 @@ def main(argv: list[str] | None = None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+

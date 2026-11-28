@@ -1,4 +1,3 @@
-
 import argparse
 import logging
 import sys
@@ -20,7 +19,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     run_parser = subparsers.add_parser(
         "run",
-        help="Run the data ingestion and validation pipeline",
+        help="Run the scientific data processing pipeline",
     )
 
     run_parser.add_argument(
@@ -45,29 +44,39 @@ def main(argv: list[str] | None = None) -> int:
             validation = result["validation"]
             dataframe = result["dataframe"]
 
-            row_count = metadata.get(
+            input_rows = metadata.get(
                 "row_count",
                 metadata.get("entry_count", len(dataframe)),
             )
-            column_count = metadata.get(
+
+            input_columns = metadata.get(
                 "column_count",
                 len(dataframe.columns),
             )
 
+            processed_rows = len(dataframe)
+            processed_columns = len(dataframe.columns)
+
             print("\nSciPipe Pipeline Summary")
-            print("-----------------------")
+            print("=======================")
             print(f"Input format: {metadata['format']}")
 
             if metadata["format"] == "root":
                 print(f"ROOT tree: {metadata['tree_name']}")
 
-            print(f"Rows processed: {row_count}")
-            print(f"Columns: {column_count}")
+            print(f"Input rows: {input_rows}")
+            print(f"Input columns: {input_columns}")
+            print(f"Rows after processing: {processed_rows}")
+            print(f"Columns after processing: {processed_columns}")
+
             print(
                 f"Validation: "
                 f"{'PASSED' if validation['valid'] else 'FAILED'}"
             )
-            print(f"Report saved: {result['report_path']}")
+
+            print(f"Processed dataset: {result['output_path']}")
+            print(f"Validation report: {result['report_path']}")
+            print(f"Statistics report: {result['statistics_path']}")
 
             if validation["errors"]:
                 print("\nValidation errors:")
@@ -81,7 +90,10 @@ def main(argv: list[str] | None = None) -> int:
             return 0
 
         except Exception as error:
-            print(f"SciPipe failed: {error}", file=sys.stderr)
+            print(
+                f"SciPipe failed: {error}",
+                file=sys.stderr,
+            )
             return 1
 
     return 0
@@ -89,4 +101,3 @@ def main(argv: list[str] | None = None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
-

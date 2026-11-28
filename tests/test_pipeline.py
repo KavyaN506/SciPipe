@@ -1,3 +1,4 @@
+import json
 import yaml
 import pytest
 import pandas as pd
@@ -162,3 +163,45 @@ def test_pipeline_saves_processed_csv(tmp_path):
     assert len(saved_dataframe) == 1
     assert saved_dataframe["event_id"].tolist() == [1002]
     assert saved_dataframe["energy_mev"].tolist() == [62800.0]
+
+def test_pipeline_saves_summary_statistics(tmp_path):
+    config_path = create_config(
+        tmp_path,
+        "event_id,energy_gev\n"
+        "1001,40.0\n"
+        "1002,60.0\n"
+        "1003,80.0\n",
+    )
+
+    config = yaml.safe_load(config_path.read_text())
+
+    config["processing"] = {
+        "filters": [
+            {
+                "column": "energy_gev",
+                "minimum": 50,
+            }
+        ]
+    }
+
+    config_path.write_text(yaml.safe_dump(config))
+
+    result = run_pipeline(config_path)
+
+    statistics = result["summary_statistics"]
+
+    assert statistics["energy_gev"]["count"] == 2
+    assert statistics["energy_gev"]["mean"] == 70.0
+    assert statistics["energy_gev"]["min"] == 60.0
+    assert statistics["energy_gev"]["max"] == 80.0
+
+    statistics_file = result["statistics_path"]
+
+    assert statistics_file.endswith(
+        "summary_statistics.json"
+    )
+
+    with open(statistics_file, encoding="utf-8") as file:
+        saved_statistics = json.load(file)
+
+    assert saved_statistics == statistics

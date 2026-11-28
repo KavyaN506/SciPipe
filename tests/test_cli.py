@@ -13,7 +13,11 @@ def test_cli_runs_pipeline(capsys):
     captured = capsys.readouterr()
 
     assert exit_code == 0
-    assert "Rows processed: 5" in captured.out
+    assert "Input rows: 5" in captured.out
+    assert "Rows after processing: 5" in captured.out
+    assert "Processed dataset:" in captured.out
+    assert "Validation report:" in captured.out
+    assert "Statistics report:" in captured.out
     assert "Validation: PASSED" in captured.out
 
 

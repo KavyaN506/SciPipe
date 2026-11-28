@@ -1,4 +1,8 @@
+import json
 
+from scipipe.analysis.statistics import (
+    calculate_summary_statistics,
+)
 from pathlib import Path
 from typing import Any
 
@@ -153,7 +157,34 @@ def run_pipeline(config_path: str | Path) -> dict[str, Any]:
     )
 
     output_path = str(processed_file.resolve())
+        # Calculate statistics from the processed dataset.
+    summary_statistics = calculate_summary_statistics(
+        processed_dataframe
+    )
+
+    statistics_path = reporting_config.get(
+        "summary_statistics",
+        "reports/summary_statistics.json",
+    )
+
+    statistics_file = Path(statistics_path)
+    statistics_file.parent.mkdir(
+        parents=True,
+        exist_ok=True,
+    )
+
+    with statistics_file.open("w", encoding="utf-8") as file:
+        json.dump(
+            summary_statistics,
+            file,
+            indent=4,
+            allow_nan=False,
+        )
+
+    statistics_path = str(statistics_file.resolve())
     metadata["processing"] = processing_metadata
+    metadata["summary_statistics"] = summary_statistics
+    metadata["statistics_path"] = statistics_path
     metadata["output"] = output_path
     saved_report = write_validation_report(
         metadata,
@@ -167,6 +198,8 @@ def run_pipeline(config_path: str | Path) -> dict[str, Any]:
         "validation": validation_report,
         "processing": processing_metadata,
         "report_path": str(saved_report.resolve()),
-                "output_path": output_path,
+        "output_path": output_path,
+        "summary_statistics": summary_statistics,
+        "statistics_path": statistics_path,
     }
 

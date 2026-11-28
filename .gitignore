@@ -26,3 +26,6 @@ data/processed/*
 # IDE
 .vscode/
 .idea/
+
+# Generated pipeline reports and logs
+reports/

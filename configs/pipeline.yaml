@@ -1,0 +1,16 @@
+project:
+  name: SciPipe
+  version: 0.1.0
+
+pipeline:
+  input_format: csv
+  input_path: data/sample/sample.csv
+  output_path: data/processed
+
+validation:
+  reject_invalid_records: false
+  allow_missing_values: false
+
+logging:
+  level: INFO
+  file: reports/scipipe.log

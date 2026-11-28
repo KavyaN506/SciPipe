@@ -1,0 +1,10 @@
+pandas
+numpy
+matplotlib
+uproot
+awkward
+pydantic
+sqlalchemy
+psycopg[binary]
+pyyaml
+pytest

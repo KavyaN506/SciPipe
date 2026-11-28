@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+build/
+dist/
+
+# Environment and secrets
+.env
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Generated data
+data/raw/*
+data/processed/*
+!data/sample/
+
+# Logs
+*.log
+
+# IDE
+.vscode/
+.idea/

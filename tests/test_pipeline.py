@@ -205,3 +205,47 @@ def test_pipeline_saves_summary_statistics(tmp_path):
         saved_statistics = json.load(file)
 
     assert saved_statistics == statistics
+def test_pipeline_saves_execution_metadata(tmp_path):
+    config_path = create_config(
+        tmp_path,
+        "event_id,energy_gev\n"
+        "1001,40.0\n"
+        "1002,60.0\n"
+        "1003,80.0\n",
+    )
+
+    config = yaml.safe_load(config_path.read_text())
+
+    config["processing"] = {
+        "filters": [
+            {
+                "column": "energy_gev",
+                "minimum": 50,
+            }
+        ]
+    }
+
+    config_path.write_text(yaml.safe_dump(config))
+
+    result = run_pipeline(config_path)
+
+    metadata = result["execution_metadata"]
+
+    assert metadata["status"] == "success"
+    assert metadata["run_id"]
+    assert metadata["input"]["rows"] == 3
+    assert metadata["output"]["rows"] == 2
+    assert metadata["validation"]["valid"] is True
+    assert metadata["duration_seconds"] >= 0
+
+    assert metadata["started_at_utc"].endswith("+00:00")
+    assert metadata["completed_at_utc"].endswith("+00:00")
+
+    metadata_file = result["execution_metadata_path"]
+
+    assert metadata_file.endswith("run_metadata.json")
+
+    with open(metadata_file, encoding="utf-8") as file:
+        saved_metadata = json.load(file)
+
+    assert saved_metadata == metadata

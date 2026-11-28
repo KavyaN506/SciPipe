@@ -1,24 +1,30 @@
-import json
 
-from scipipe.analysis.statistics import (
-    calculate_summary_statistics,
-)
+import json
+import time
+import uuid
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
 import awkward as ak
 import pandas as pd
 
+from scipipe.analysis.statistics import (
+    calculate_summary_statistics,
+)
 from scipipe.config import load_config
 from scipipe.ingestion.csv_reader import read_csv_dataset
 from scipipe.ingestion.root_reader import read_root_dataset
 from scipipe.logging_config import setup_logging
 from scipipe.processing.transforms import apply_transformations
 from scipipe.reporting.json_report import write_validation_report
+from scipipe.reporting.run_metadata import write_run_metadata
 from scipipe.validation.schema import validate_dataframe
 
 
-def _root_arrays_to_dataframe(arrays: ak.Array) -> pd.DataFrame:
+def _root_arrays_to_dataframe(
+    arrays: ak.Array,
+) -> pd.DataFrame:
     """Convert scalar ROOT branches to a DataFrame for validation."""
     dataframe_columns = {}
 
@@ -44,28 +50,48 @@ def _root_arrays_to_dataframe(arrays: ak.Array) -> pd.DataFrame:
     return pd.DataFrame(dataframe_columns)
 
 
-def run_pipeline(config_path: str | Path) -> dict[str, Any]:
+def run_pipeline(
+    config_path: str | Path,
+) -> dict[str, Any]:
     """Run ingestion, validation, processing, and reporting."""
+
+    # Initialize the pipeline execution.
     config = load_config(config_path)
 
+    run_id = str(uuid.uuid4())
+    start_time = datetime.now(timezone.utc)
+    start_counter = time.perf_counter()
+
+    # Configure logging.
     logging_config = config.get("logging", {})
+
     setup_logging(
         level=logging_config.get("level", "INFO"),
         log_file=logging_config.get("file"),
     )
 
+    # Load configuration sections.
     pipeline_config = config.get("pipeline", {})
     validation_config = config.get("validation", {})
     processing_config = config.get("processing", {})
     reporting_config = config.get("reporting", {})
 
+    # Determine input format and path.
     input_format = pipeline_config.get(
-        "input_format", "csv"
+        "input_format",
+        "csv",
     ).lower()
+
     input_path = pipeline_config.get("input_path")
 
     if not input_path:
-        raise ValueError("Pipeline input_path is not configured")
+        raise ValueError(
+            "Pipeline input_path is not configured"
+        )
+
+    # --------------------------------------------------
+    # 1. DATA INGESTION
+    # --------------------------------------------------
 
     if input_format == "csv":
         dataframe, metadata = read_csv_dataset(input_path)
@@ -93,23 +119,31 @@ def run_pipeline(config_path: str | Path) -> dict[str, Any]:
             f"Unsupported input format: {input_format}"
         )
 
-    # Validate the original dataset before filtering.
+    # --------------------------------------------------
+    # 2. DATA VALIDATION
+    # --------------------------------------------------
+
     validation_report = validate_dataframe(
         dataframe,
         required_columns=validation_config.get(
-            "required_columns", []
+            "required_columns",
+            [],
         ),
         numeric_columns=validation_config.get(
-            "numeric_columns", []
+            "numeric_columns",
+            [],
         ),
         unique_columns=validation_config.get(
-            "unique_columns", []
+            "unique_columns",
+            [],
         ),
         minimum_values=validation_config.get(
-            "minimum_values", {}
+            "minimum_values",
+            {},
         ),
         allow_missing_values=validation_config.get(
-            "allow_missing_values", False
+            "allow_missing_values",
+            False,
         ),
     )
 
@@ -118,10 +152,12 @@ def run_pipeline(config_path: str | Path) -> dict[str, Any]:
         "reports/validation_report.json",
     )
 
+    # Reject invalid datasets when configured to do so.
     if (
         not validation_report["valid"]
         and validation_config.get(
-            "reject_invalid_records", False
+            "reject_invalid_records",
+            False,
         )
     ):
         saved_report = write_validation_report(
@@ -136,18 +172,32 @@ def run_pipeline(config_path: str | Path) -> dict[str, Any]:
             f"Report saved to: {saved_report}"
         )
 
-    # Apply transformations and filters after validation.
+    # --------------------------------------------------
+    # 3. DATA TRANSFORMATIONS AND FILTERING
+    # --------------------------------------------------
+
     processed_dataframe, processing_metadata = (
         apply_transformations(
             dataframe,
             processing_config,
         )
     )
-        # Save the processed dataset.
+
+    # --------------------------------------------------
+    # 4. SAVE PROCESSED DATASET
+    # --------------------------------------------------
+
     output_directory = Path(
-        pipeline_config.get("output_path", "data/processed")
+        pipeline_config.get(
+            "output_path",
+            "data/processed",
+        )
     )
-    output_directory.mkdir(parents=True, exist_ok=True)
+
+    output_directory.mkdir(
+        parents=True,
+        exist_ok=True,
+    )
 
     processed_file = output_directory / "processed.csv"
 
@@ -157,7 +207,11 @@ def run_pipeline(config_path: str | Path) -> dict[str, Any]:
     )
 
     output_path = str(processed_file.resolve())
-        # Calculate statistics from the processed dataset.
+
+    # --------------------------------------------------
+    # 5. CALCULATE SUMMARY STATISTICS
+    # --------------------------------------------------
+
     summary_statistics = calculate_summary_statistics(
         processed_dataframe
     )
@@ -168,12 +222,16 @@ def run_pipeline(config_path: str | Path) -> dict[str, Any]:
     )
 
     statistics_file = Path(statistics_path)
+
     statistics_file.parent.mkdir(
         parents=True,
         exist_ok=True,
     )
 
-    with statistics_file.open("w", encoding="utf-8") as file:
+    with statistics_file.open(
+        "w",
+        encoding="utf-8",
+    ) as file:
         json.dump(
             summary_statistics,
             file,
@@ -182,15 +240,83 @@ def run_pipeline(config_path: str | Path) -> dict[str, Any]:
         )
 
     statistics_path = str(statistics_file.resolve())
+
+    # --------------------------------------------------
+    # 6. SAVE VALIDATION REPORT
+    # --------------------------------------------------
+
     metadata["processing"] = processing_metadata
     metadata["summary_statistics"] = summary_statistics
     metadata["statistics_path"] = statistics_path
     metadata["output"] = output_path
+
     saved_report = write_validation_report(
         metadata,
         validation_report,
         report_path,
     )
+
+    # --------------------------------------------------
+    # 7. RECORD EXECUTION METADATA
+    # --------------------------------------------------
+
+    end_time = datetime.now(timezone.utc)
+
+    duration_seconds = (
+        time.perf_counter() - start_counter
+    )
+
+    execution_metadata = {
+        "run_id": run_id,
+        "status": "success",
+        "started_at_utc": start_time.isoformat(),
+        "completed_at_utc": end_time.isoformat(),
+        "duration_seconds": round(
+            duration_seconds,
+            6,
+        ),
+        "config_path": str(
+            Path(config_path).resolve()
+        ),
+        "input": {
+            "format": input_format,
+            "path": str(
+                Path(input_path).resolve()
+            ),
+            "rows": len(dataframe),
+            "columns": len(dataframe.columns),
+        },
+        "processing": processing_metadata,
+        "validation": {
+            "valid": validation_report["valid"],
+            "error_count": len(
+                validation_report["errors"]
+            ),
+        },
+        "output": {
+            "rows": len(processed_dataframe),
+            "columns": len(processed_dataframe.columns),
+            "processed_dataset": output_path,
+            "validation_report": str(
+                saved_report.resolve()
+            ),
+            "statistics_report": statistics_path,
+        },
+    }
+
+    execution_metadata_path = reporting_config.get(
+        "execution_metadata",
+        "reports/run_metadata.json",
+    )
+
+    saved_execution_metadata = write_run_metadata(
+        execution_metadata,
+        execution_metadata_path,
+    )
+
+    # --------------------------------------------------
+    # 8. RETURN PIPELINE RESULTS
+    # --------------------------------------------------
 
     return {
         "dataframe": processed_dataframe,
@@ -201,5 +327,9 @@ def run_pipeline(config_path: str | Path) -> dict[str, Any]:
         "output_path": output_path,
         "summary_statistics": summary_statistics,
         "statistics_path": statistics_path,
+        "execution_metadata": execution_metadata,
+        "execution_metadata_path": str(
+            saved_execution_metadata.resolve()
+        ),
     }
 

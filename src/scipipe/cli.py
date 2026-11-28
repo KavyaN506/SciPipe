@@ -49,7 +49,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"Rows processed: {metadata['row_count']}")
             print(f"Columns: {metadata['column_count']}")
             print(f"Validation: {'PASSED' if validation['valid'] else 'FAILED'}")
-
+            print(f"Report saved: {result['report_path']}")
             if validation["errors"]:
                 print("\nValidation errors:")
                 for error in validation["errors"]:

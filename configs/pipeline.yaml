@@ -27,3 +27,5 @@ validation:
 logging:
   level: INFO
   file: reports/scipipe.log
+reporting:
+  validation_report: reports/validation_report.json

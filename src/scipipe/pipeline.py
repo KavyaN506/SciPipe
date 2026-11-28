@@ -4,15 +4,12 @@ from typing import Any
 from scipipe.config import load_config
 from scipipe.ingestion.csv_reader import read_csv_dataset
 from scipipe.logging_config import setup_logging
+from scipipe.reporting.json_report import write_validation_report
 from scipipe.validation.schema import validate_dataframe
 
 
 def run_pipeline(config_path: str | Path) -> dict[str, Any]:
-    """
-    Run the SciPipe ingestion and validation stages.
-
-    Returns the dataset, metadata, and validation report.
-    """
+    """Run ingestion, validation, and report generation."""
     config = load_config(config_path)
 
     logging_config = config.get("logging", {})
@@ -23,6 +20,7 @@ def run_pipeline(config_path: str | Path) -> dict[str, Any]:
 
     pipeline_config = config.get("pipeline", {})
     validation_config = config.get("validation", {})
+    reporting_config = config.get("reporting", {})
 
     input_format = pipeline_config.get("input_format", "csv")
     input_path = pipeline_config.get("input_path")
@@ -56,17 +54,32 @@ def run_pipeline(config_path: str | Path) -> dict[str, Any]:
         ),
     )
 
+    report_path = reporting_config.get(
+        "validation_report",
+        "reports/validation_report.json",
+    )
+
+    saved_report = write_validation_report(
+        metadata,
+        validation_report,
+        report_path,
+    )
+
     if (
         not validation_report["valid"]
-        and validation_config.get("reject_invalid_records", False)
+        and validation_config.get(
+            "reject_invalid_records", False
+        )
     ):
         raise ValueError(
             "Dataset validation failed: "
-            f"{validation_report['errors']}"
+            f"{validation_report['errors']}. "
+            f"Report saved to: {saved_report}"
         )
 
     return {
         "dataframe": dataframe,
         "metadata": metadata,
         "validation": validation_report,
+        "report_path": str(saved_report.resolve()),
     }

@@ -28,7 +28,11 @@ def create_config(tmp_path, csv_content, reject_invalid=False):
         },
         "logging": {
             "level": "INFO",
-        },
+        },"reporting": {
+    "validation_report": str(
+        tmp_path / "reports" / "validation_report.json"
+    ),
+},
     }
 
     config_path = tmp_path / "pipeline.yaml"
@@ -49,7 +53,10 @@ def test_pipeline_reads_and_validates_dataset(tmp_path):
     assert result["metadata"]["format"] == "csv"
     assert result["validation"]["valid"] is True
     assert result["validation"]["errors"] == []
-
+    assert result["report_path"]
+    assert result["report_path"].endswith(
+    "validation_report.json"
+    )
 
 def test_pipeline_reports_invalid_dataset(tmp_path):
     config_path = create_config(

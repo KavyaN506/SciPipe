@@ -1,12 +1,20 @@
+
+"""Command-line interface for SciPipe."""
+
 import argparse
 import logging
 import sys
 
+from scipipe.logging_config import setup_logging
 from scipipe.pipeline import run_pipeline
+
+
+logger = logging.getLogger("scipipe.cli")
 
 
 def build_parser() -> argparse.ArgumentParser:
     """Create the SciPipe command-line argument parser."""
+
     parser = argparse.ArgumentParser(
         prog="scipipe",
         description="Scientific Data Processing Pipeline",
@@ -33,11 +41,20 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     """Execute the SciPipe command-line application."""
+
     parser = build_parser()
     args = parser.parse_args(argv)
 
     if args.command == "run":
+        # Initialize default logging before loading configuration.
+        setup_logging(level="INFO")
+
         try:
+            logger.info(
+                "Starting SciPipe pipeline with config: %s",
+                args.config,
+            )
+
             result = run_pipeline(args.config)
 
             metadata = result["metadata"]
@@ -77,6 +94,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"Processed dataset: {result['output_path']}")
             print(f"Validation report: {result['report_path']}")
             print(f"Statistics report: {result['statistics_path']}")
+
             database_result = result["database"]
 
             if database_result["enabled"]:
@@ -91,22 +109,33 @@ def main(argv: list[str] | None = None) -> int:
                     )
             else:
                 print("Database persistence: DISABLED")
+
             if validation["errors"]:
                 print("\nValidation errors:")
                 for error in validation["errors"]:
                     print(f"- {error}")
 
             if not validation["valid"]:
+                logger.warning(
+                    "Pipeline completed with validation errors."
+                )
                 return 1
 
-            logging.info("Pipeline completed successfully")
+            logger.info(
+                "Pipeline completed successfully. Run ID: %s",
+                result["execution_metadata"]["run_id"],
+            )
+
             return 0
 
         except Exception as error:
+            logger.exception("Pipeline execution failed")
+
             print(
                 f"SciPipe failed: {error}",
                 file=sys.stderr,
             )
+
             return 1
 
     return 0
@@ -114,3 +143,25 @@ def main(argv: list[str] | None = None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

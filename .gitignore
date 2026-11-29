@@ -21,8 +21,8 @@ data/processed/*
 !data/sample/
 
 # Logs
+logs/
 *.log
-
 # IDE
 .vscode/
 .idea/

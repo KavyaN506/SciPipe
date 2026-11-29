@@ -23,10 +23,9 @@ validation:
     - event_id
   minimum_values:
     energy_gev: 0
-
 logging:
   level: INFO
-  file: reports/scipipe.log
+  file: logs/scipipe.log
 reporting:
   validation_report: reports/validation_report.json
 database:

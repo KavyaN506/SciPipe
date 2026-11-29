@@ -29,7 +29,9 @@ from scipipe.processing.transforms import apply_transformations
 from scipipe.reporting.json_report import write_validation_report
 from scipipe.reporting.run_metadata import write_run_metadata
 from scipipe.validation.schema import validate_dataframe
+import logging
 
+logger = logging.getLogger("scipipe.pipeline")
 
 def _root_arrays_to_dataframe(
     arrays: ak.Array,
@@ -64,8 +66,15 @@ def run_pipeline(
 ) -> dict[str, Any]:
     """Run ingestion, validation, processing, and reporting."""
     load_dotenv()
-    # Initialize the pipeline execution.
+
+    logger.info(
+        "Initializing pipeline with configuration: %s",
+        config_path,
+    )
+
     config = load_config(config_path)
+
+    logger.info("Pipeline configuration loaded successfully.")
 
     run_id = str(uuid.uuid4())
     start_time = datetime.now(timezone.utc)
@@ -101,7 +110,11 @@ def run_pipeline(
     # --------------------------------------------------
     # 1. DATA INGESTION
     # --------------------------------------------------
-
+    logger.info(
+         "Starting data ingestion. Format: %s | Input: %s",
+         input_format,
+         input_path,
+    )
     if input_format == "csv":
         dataframe, metadata = read_csv_dataset(input_path)
 
@@ -127,7 +140,11 @@ def run_pipeline(
         raise ValueError(
             f"Unsupported input format: {input_format}"
         )
-
+    logger.info(
+        "Data ingestion completed. Rows: %d | Columns: %d",
+        len(dataframe),
+        len(dataframe.columns),
+    )
     # --------------------------------------------------
     # 2. DATA VALIDATION
     # --------------------------------------------------
@@ -155,7 +172,11 @@ def run_pipeline(
             False,
         ),
     )
-
+    logger.info(
+         "Data validation completed. Valid: %s | Errors: %d",
+         validation_report["valid"],
+         len(validation_report["errors"]),
+    )
     report_path = reporting_config.get(
         "validation_report",
         "reports/validation_report.json",
@@ -173,7 +194,7 @@ def run_pipeline(
             metadata,
             validation_report,
             report_path,
-        )
+         )
 
         raise ValueError(
             "Dataset validation failed: "
@@ -184,14 +205,18 @@ def run_pipeline(
     # --------------------------------------------------
     # 3. DATA TRANSFORMATIONS AND FILTERING
     # --------------------------------------------------
-
+    logger.info("Starting data transformations and filtering.")
     processed_dataframe, processing_metadata = (
         apply_transformations(
             dataframe,
             processing_config,
         )
     )
-
+    logger.info(
+         "Transformations completed. Output rows: %d | Columns: %d",
+         len(processed_dataframe),
+         len(processed_dataframe.columns),
+    )
     # --------------------------------------------------
     # 4. SAVE PROCESSED DATASET
     # --------------------------------------------------
@@ -216,7 +241,10 @@ def run_pipeline(
     )
 
     output_path = str(processed_file.resolve())
-
+    logger.info(
+        "Processed dataset saved: %s",
+        output_path,
+    )
     # --------------------------------------------------
     # 5. CALCULATE SUMMARY STATISTICS
     # --------------------------------------------------
@@ -224,7 +252,10 @@ def run_pipeline(
     summary_statistics = calculate_summary_statistics(
         processed_dataframe
     )
-
+    logger.info(
+        "Summary statistics calculated for %d columns.",
+        len(summary_statistics),
+    )
     statistics_path = reporting_config.get(
         "summary_statistics",
         "reports/summary_statistics.json",
@@ -322,6 +353,10 @@ def run_pipeline(
         execution_metadata,
         execution_metadata_path,
     )
+    logger.info(
+       "Execution metadata saved: %s",
+       saved_execution_metadata,
+    )
     # --------------------------------------------------
     # 8. OPTIONAL DATABASE PERSISTENCE
     # --------------------------------------------------
@@ -330,7 +365,8 @@ def run_pipeline(
         "enabled": database_config.get("enabled", False),
         "saved": False,
     }
-
+    if database_config.get("enabled", False):
+       logger.info("Starting PostgreSQL persistence.")
     if database_config.get("enabled", False):
         database_url_env = database_config.get(
             "url_env",
@@ -362,6 +398,10 @@ def run_pipeline(
                 )
 
             database_result["saved"] = True
+            logger.info(
+                "Pipeline run successfully saved to PostgreSQL. Run ID: %s",
+                run_id,
+            )
             database_result["run_id"] = run_id
 
         finally:
@@ -370,7 +410,11 @@ def run_pipeline(
     # --------------------------------------------------
     # 8. RETURN PIPELINE RESULTS
     # --------------------------------------------------
-
+    logger.info(
+        "Pipeline completed successfully. Run ID: %s | Duration: %.3f seconds",
+        run_id,
+        duration_seconds,
+    )
     return {
         "dataframe": processed_dataframe,
         "metadata": metadata,

@@ -1,4 +1,3 @@
-
 project:
   name: SciPipe
   version: 0.1.0
@@ -30,7 +29,17 @@ validation:
     - event_id
   minimum_values:
     energy_gev: 0
+  maximum_values:
+    energy_gev: 1000
+  range_values:
+    eta: [-5, 5]
+    weight: [-100, 100]
+  outlier_columns:
+    - energy_gev
+    - eta
+    - weight
 
+  iqr_multiplier: 1.5 
 logging:
   level: INFO
   file: logs/root_pipeline.log

@@ -117,3 +117,174 @@ def test_missing_values_can_be_allowed():
     )
 
     assert report["valid"] is True
+def test_values_above_maximum_are_detected():
+    dataframe = pd.DataFrame({
+        "energy_gev": [45.2, 120.0, 62.8],
+    })
+
+    report = validate_dataframe(
+        dataframe,
+        maximum_values={"energy_gev": 100},
+    )
+
+    assert report["valid"] is False
+    assert any(
+        "above maximum" in error
+        for error in report["errors"]
+    )
+
+
+def test_values_within_range_are_valid():
+    dataframe = pd.DataFrame({
+        "eta": [-1.5, 0.0, 1.5],
+    })
+
+    report = validate_dataframe(
+        dataframe,
+        range_values={"eta": [-2.5, 2.5]},
+    )
+
+    assert report["valid"] is True
+    assert report["errors"] == []
+
+
+def test_values_outside_range_are_detected():
+    dataframe = pd.DataFrame({
+        "eta": [-3.0, 0.0, 3.0],
+    })
+
+    report = validate_dataframe(
+        dataframe,
+        range_values={"eta": [-2.5, 2.5]},
+    )
+
+    assert report["valid"] is False
+    assert any(
+        "outside range" in error
+        for error in report["errors"]
+    )
+
+
+def test_range_boundary_values_are_valid():
+    dataframe = pd.DataFrame({
+        "eta": [-2.5, 2.5],
+    })
+
+    report = validate_dataframe(
+        dataframe,
+        range_values={"eta": [-2.5, 2.5]},
+    )
+
+    assert report["valid"] is True
+
+
+def test_invalid_range_configuration_is_detected():
+    dataframe = pd.DataFrame({
+        "eta": [0.0, 1.0],
+    })
+
+    report = validate_dataframe(
+        dataframe,
+        range_values={"eta": [5.0, -5.0]},
+    )
+
+    assert report["valid"] is False
+    assert any(
+        "minimum exceeds maximum" in error
+        for error in report["errors"]
+    )
+
+
+def test_invalid_range_structure_is_detected():
+    dataframe = pd.DataFrame({
+        "eta": [0.0, 1.0],
+    })
+
+    report = validate_dataframe(
+        dataframe,
+        range_values={"eta": [0.0]},
+    )
+
+    assert report["valid"] is False
+    assert any(
+        "Invalid range configuration" in error
+        for error in report["errors"]
+    )
+def test_iqr_detects_statistical_outliers():
+    dataframe = pd.DataFrame(
+        {"energy_gev": [10, 12, 11, 13, 12, 100]}
+    )
+
+    report = validate_dataframe(
+        dataframe,
+        outlier_columns=["energy_gev"],
+    )
+
+    assert report["valid"] is True
+    assert len(report["warnings"]) == 1
+    assert "statistical outliers" in report["warnings"][0]
+
+
+def test_iqr_does_not_invalidate_dataset():
+    dataframe = pd.DataFrame(
+        {"energy_gev": [10, 12, 11, 13, 12, 100]}
+    )
+
+    report = validate_dataframe(
+        dataframe,
+        outlier_columns=["energy_gev"],
+    )
+
+    assert report["valid"] is True
+    assert report["errors"] == []
+    assert report["warnings"] != []
+
+
+def test_iqr_no_outliers_generates_no_warning():
+    dataframe = pd.DataFrame(
+        {"energy_gev": [10, 11, 12, 13, 14, 15]}
+    )
+
+    report = validate_dataframe(
+        dataframe,
+        outlier_columns=["energy_gev"],
+    )
+
+    assert report["valid"] is True
+    assert report["warnings"] == []
+
+
+def test_iqr_ignores_missing_values():
+    dataframe = pd.DataFrame(
+        {"energy_gev": [10, 12, 11, 13, None, 100]}
+    )
+
+    report = validate_dataframe(
+        dataframe,
+        outlier_columns=["energy_gev"],
+        allow_missing_values=True,
+    )
+
+    assert report["valid"] is True
+    assert any(
+        "statistical outliers" in warning
+        for warning in report["warnings"]
+    )
+
+
+def test_invalid_iqr_multiplier_is_detected():
+    dataframe = pd.DataFrame(
+        {"energy_gev": [10, 12, 11, 13, 12, 100]}
+    )
+
+    report = validate_dataframe(
+        dataframe,
+        outlier_columns=["energy_gev"],
+        iqr_multiplier=-1,
+    )
+
+    assert report["valid"] is False
+    assert any(
+        "Invalid IQR multiplier" in error
+        for error in report["errors"]
+    )

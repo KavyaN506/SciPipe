@@ -23,9 +23,20 @@ validation:
     - event_id
   minimum_values:
     energy_gev: 0
+  maximum_values:
+    energy_gev: 1000
+  range_values:
+    eta: [-5, 5]
+    weight: [-100, 100]
+  outlier_columns:
+    - energy_gev
+    - eta
+    - weight
 
+  iqr_multiplier: 1.5
 logging:
   level: INFO
   file: reports/scipipe.log
+
 reporting:
   validation_report: reports/validation_report.json

@@ -167,6 +167,22 @@ def run_pipeline(
             "minimum_values",
             {},
         ),
+        maximum_values=validation_config.get(
+            "maximum_values",
+            {},
+        ),
+        range_values=validation_config.get(
+            "range_values",
+            {},
+        ),
+        outlier_columns=validation_config.get(
+            "outlier_columns",
+            [],
+        ),
+        iqr_multiplier=validation_config.get(
+            "iqr_multiplier",
+            1.5,
+        ),
         allow_missing_values=validation_config.get(
             "allow_missing_values",
             False,

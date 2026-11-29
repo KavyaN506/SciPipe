@@ -1,22 +1,40 @@
-FROM python:3.12-slim
+# ==========================================
+# SciPipe production image
+# ==========================================
+FROM python:3.12-slim AS production
 
 WORKDIR /app
 
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
 
-# Install the SciPipe Python package
+# Install SciPipe runtime dependencies
 COPY pyproject.toml .
 COPY src/ src/
 
 RUN pip install --no-cache-dir .
 
-# Copy pipeline configuration and sample data
+# Copy project configuration and sample data
 COPY configs/ configs/
 COPY data/ data/
 COPY scripts/ scripts/
 
-# Create directories for generated artifacts
+# Create artifact directories
 RUN mkdir -p reports logs data/processed
 
 CMD ["python", "-m", "scipipe.cli"]
+
+
+# ==========================================
+# SciPipe automated testing image
+# ==========================================
+FROM production AS test
+
+# Install development dependencies
+RUN pip install --no-cache-dir ".[dev]"
+
+# Include automated tests
+COPY tests/ tests/
+
+# Run the automated test suite
+CMD ["python", "-m", "pytest", "tests/", "-v"]

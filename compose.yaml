@@ -22,6 +22,33 @@ services:
       retries: 5
       start_period: 10s
 
+  scipipe:
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    container_name: scipipe-app
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+    environment:
+      DATABASE_URL: "postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}"
+
+    volumes:
+      - ./data:/app/data
+      - ./reports:/app/reports
+      - ./logs:/app/logs
+
+    command:
+      - python
+      - -m
+      - scipipe.cli
+      - run
+      - --config
+      - configs/root_postgres_pipeline.yaml
+
 volumes:
   scipipe_postgres_data:
     name: scipipe_postgres_data

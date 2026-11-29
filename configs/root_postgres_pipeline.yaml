@@ -1,0 +1,44 @@
+
+project:
+  name: SciPipe
+  version: 0.1.0
+
+pipeline:
+  input_format: root
+  input_path: data/sample/sample.root
+  tree_name: Events
+  branches:
+    - event_id
+    - energy_gev
+    - eta
+    - weight
+  output_path: data/processed
+
+validation:
+  reject_invalid_records: false
+  allow_missing_values: false
+  required_columns:
+    - event_id
+    - energy_gev
+    - eta
+    - weight
+  numeric_columns:
+    - energy_gev
+    - eta
+    - weight
+  unique_columns:
+    - event_id
+  minimum_values:
+    energy_gev: 0
+
+logging:
+  level: INFO
+  file: logs/root_pipeline.log
+
+reporting:
+  validation_report: reports/root_validation_report.json
+
+database:
+  enabled: true
+  url_env: DATABASE_URL
+  create_tables: true

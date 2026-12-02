@@ -40,7 +40,7 @@ jobs:
           docker run --rm \
             -e DATABASE_URL \
             scipipe-cloud:latest \
-            run --config configs/root_postgres_pipeline.yaml
+            python -m scipipe.cli run --config configs/root_postgres_pipeline.yaml
 
       - name: Report completion
         if: success()

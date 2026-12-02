@@ -4,7 +4,7 @@
 <p align="center">
   <strong>A modular, reproducible, and containerized pipeline for scientific data processing.</strong>
   <br />
-  From raw CSV and CERN ROOT datasets to validated data, statistical summaries, and persistent metadata.
+  From CSV and CERN ROOT datasets to validated data, statistical summaries, and persistent execution metadata.
 </p>
 
 <p align="center">
@@ -19,49 +19,43 @@
 </p>
 
 <p align="center">
-  <a href="#-overview">Overview</a> •
-  <a href="#-features">Features</a> •
-  <a href="#-architecture">Architecture</a> •
-  <a href="#-quick-start">Quick Start</a> •
-  <a href="#-testing--ci">Testing</a> •
-  <a href="#-roadmap">Roadmap</a>
+  <a href="#overview">Overview</a> •
+  <a href="#features">Features</a> •
+  <a href="#architecture">Architecture</a> •
+  <a href="#quick-start">Quick Start</a> •
+  <a href="#cloud-execution">Cloud Execution</a> •
+  <a href="#testing--ci">Testing</a>
 </p>
 
 ---
 
 ## 🔬 Overview
 
-Scientific datasets are often large, heterogeneous, and difficult to process consistently. Reliable analysis requires more than reading a file: it requires validation, reproducible transformations, statistical analysis, traceable execution, and structured storage.
+Scientific datasets are often heterogeneous and require consistent processing, validation, and traceability. Reliable scientific workflows need more than file ingestion: they need reproducible transformations, data-quality checks, statistical analysis, and structured execution records.
 
-**SciPipe** is a Python-based scientific data processing system built to address these workflow requirements.
+**SciPipe** is a Python-based scientific data processing system designed around these requirements.
 
-It brings together:
+It integrates:
 
 - CSV and CERN ROOT data ingestion
-- Configurable scientific data-quality validation
-- Modular data transformations
+- Configurable data-quality validation
+- Modular transformations and filtering
 - Descriptive statistical analysis
-- JSON validation reports and execution metadata
-- PostgreSQL-backed persistence
+- JSON validation and execution reports
+- PostgreSQL-backed metadata persistence
+- Version-controlled database migrations
 - Docker-based reproducible execution
-- Automated testing and continuous integration
+- Automated testing and cloud execution through GitHub Actions
 
-The project focuses on software engineering principles used in scientific computing: modularity, reproducibility, data integrity, automation, and maintainability.
+The project explores software engineering practices relevant to scientific computing: modularity, reproducibility, data integrity, automation, and maintainability.
 
 ## ✨ Features
-
-<table>
-<tr>
-<td width="50%">
 
 ### 📂 Multi-format ingestion
 - CSV datasets using pandas
 - ROOT files using Uproot
 - Awkward Array integration
 - Configurable ROOT trees and branches
-
-</td>
-<td width="50%">
 
 ### 🛡️ Data quality validation
 - Required-column checks
@@ -71,20 +65,11 @@ The project focuses on software engineering principles used in scientific comput
 - Value and range constraints
 - IQR-based outlier detection
 
-</td>
-</tr>
-<tr>
-<td width="50%">
-
 ### ⚙️ Data processing
-- Addition and subtraction
-- Multiplication and division
+- Addition, subtraction, multiplication, and division
 - Minimum-value filtering
 - Range-based filtering
-- Processed dataset output
-
-</td>
-<td width="50%">
+- Processed dataset generation
 
 ### 📊 Statistical analysis
 - Event and record counts
@@ -94,61 +79,41 @@ The project focuses on software engineering principles used in scientific comput
 - Numeric-variable histograms
 - Pearson correlation heatmap
 
-</td>
-</tr>
-<tr>
-<td width="50%">
-
 ### 🗄️ Persistent storage
 - PostgreSQL integration
-- SQLAlchemy data models
+- SQLAlchemy data models and repositories
 - Pipeline execution records
 - Validation results
-- Column statistics
-
-</td>
-<td width="50%">
+- Column-level statistics
+- Alembic database migrations
 
 ### 🐳 Reproducible execution
-- Docker production image
-- Dedicated Docker test image
+- Production Docker image
+- Dedicated Docker testing image
 - Docker Compose orchestration
 - Structured logging
-- GitHub Actions CI
-
-</td>
-</tr>
-</table>
+- GitHub Actions continuous integration
+- On-demand cloud pipeline execution
 
 ## 🏗️ Architecture
 
-SciPipe follows a modular pipeline architecture. Configuration controls ingestion and validation, while independent modules handle processing, analysis, reporting, and persistence.
+SciPipe follows a modular pipeline architecture. YAML configuration controls ingestion and validation, while independent modules handle processing, analysis, reporting, and persistence.
 
 ```mermaid
 flowchart TD
-    A["📄 CSV Dataset"] --> C["Data Ingestion"]
-    B["⚛️ CERN ROOT Dataset"] --> C
-
+    A["CSV Dataset"] --> C["Data Ingestion"]
+    B["CERN ROOT Dataset"] --> C
     Y["YAML Configuration"] --> C
-    Y --> D["Schema Validation"]
-
-    C --> D
+    C --> D["Schema Validation"]
     D --> E["Data Processing"]
     E --> F["Statistical Analysis"]
-
     D --> G["JSON Validation Report"]
     E --> H["Processed Dataset"]
     F --> I["Column Statistics"]
-
     C --> J["Execution Metadata"]
-
     G --> K[("PostgreSQL")]
     I --> K
     J --> K
-
-    style A fill:#dbeafe,stroke:#2563eb,color:#172554
-    style B fill:#ede9fe,stroke:#7c3aed,color:#2e1065
-    style K fill:#d1fae5,stroke:#059669,color:#064e3b
 ```
 
 ### Pipeline lifecycle
@@ -157,25 +122,13 @@ flowchart TD
 |---|---|
 | 01 — Configuration | Load YAML pipeline settings |
 | 02 — Ingestion | Read CSV or ROOT datasets |
-| 03 — Validation | Evaluate data quality rules |
+| 03 — Validation | Evaluate data-quality rules |
 | 04 — Processing | Transform and filter data |
-| 05 — Analysis | Calculate descriptive statistics and generate scientific plots |
-| 06 — Reporting | Generate validation, analysis, and execution metadata reports |
+| 05 — Analysis | Calculate descriptive statistics and generate plots |
+| 06 — Reporting | Generate validation, analysis, and execution reports |
 | 07 — Persistence | Store execution and analysis information in PostgreSQL |
 
 ## 🧰 Technology Stack
-
-<p>
-  <img src="https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white" />
-  <img src="https://img.shields.io/badge/pandas-150458?style=for-the-badge&logo=pandas&logoColor=white" />
-  <img src="https://img.shields.io/badge/NumPy-013243?style=for-the-badge&logo=numpy&logoColor=white" />
-  <img src="https://img.shields.io/badge/ROOT%20%7C%20Uproot-6C3483?style=for-the-badge" />
-  <img src="https://img.shields.io/badge/PostgreSQL-4169E1?style=for-the-badge&logo=postgresql&logoColor=white" />
-  <img src="https://img.shields.io/badge/SQLAlchemy-D71F00?style=for-the-badge" />
-  <img src="https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white" />
-  <img src="https://img.shields.io/badge/pytest-0A9EDC?style=for-the-badge&logo=pytest&logoColor=white" />
-  <img src="https://img.shields.io/badge/GitHub%20Actions-2088FF?style=for-the-badge&logo=githubactions&logoColor=white" />
-</p>
 
 | Component | Purpose |
 |---|---|
@@ -183,62 +136,50 @@ flowchart TD
 | pandas / NumPy | Data manipulation and numerical operations |
 | Uproot / Awkward Array | ROOT file ingestion |
 | PyYAML | Configuration management |
+| Matplotlib | Scientific visualizations |
 | PostgreSQL | Persistent metadata and summaries |
 | SQLAlchemy / Psycopg | Database integration |
+| Alembic | Version-controlled schema migrations |
 | pytest | Automated testing |
 | Docker / Compose | Containerization and orchestration |
-| GitHub Actions | Continuous integration |
-| Alembic | Version-controlled database schema migrations |
+| GitHub Actions | Continuous integration and cloud execution |
+| Neon | Managed PostgreSQL database |
 
 ## 📁 Project Structure
 
 ```text
 SciPipe/
-│
 ├── .github/
 │   └── workflows/
-│       └── tests.yml
-│
+│       ├── tests.yml
+│       └── cloud-run.yml
 ├── configs/
 │   ├── pipeline.yaml
 │   ├── root_pipeline.yaml
 │   ├── postgres_pipeline.yaml
 │   └── root_postgres_pipeline.yaml
-│
 ├── data/
 │   ├── sample/
 │   └── processed/
-│
+├── migrations/
+│   └── versions/
 ├── scripts/
 │   └── create_sample_root.py
-│
 ├── src/scipipe/
 │   ├── analysis/
-│   │   └── statistics.py
-│   │   └── visualization.py
 │   ├── database/
-│   │   ├── database.py
-│   │   ├── models.py
-│   │   └── repository.py
 │   ├── ingestion/
-│   │   ├── csv_reader.py
-│   │   └── root_reader.py
 │   ├── processing/
-│   │   └── transforms.py
 │   ├── reporting/
-│   │   ├── json_report.py
-│   │   ├── analysis_report.py
-│   │   └── run_metadata.py
 │   ├── validation/
-│   │   └── schema.py
 │   ├── cli.py
 │   ├── config.py
 │   ├── logging_config.py
 │   └── pipeline.py
-│
 ├── tests/
 ├── Dockerfile
 ├── compose.yaml
+├── alembic.ini
 ├── pyproject.toml
 ├── requirements.txt
 └── README.md
@@ -303,7 +244,7 @@ python -m scipipe.cli run --help
 
 ## 🗄️ PostgreSQL Integration
 
-SciPipe can persist execution records, validation results, and column-level statistics in PostgreSQL.
+SciPipe can persist pipeline execution records, validation results, and column-level statistics in PostgreSQL.
 
 Create a local environment file:
 
@@ -311,7 +252,7 @@ Create a local environment file:
 cp .env.example .env
 ```
 
-Set a strong local database password in `.env`. Never commit this file or expose its credentials.
+Configure a strong local database password and the appropriate connection settings in `.env`. Never commit `.env` or expose database credentials.
 
 Run the PostgreSQL-enabled pipeline:
 
@@ -319,32 +260,118 @@ Run the PostgreSQL-enabled pipeline:
 python -m scipipe.cli run --config configs/root_postgres_pipeline.yaml
 ```
 
-For the standalone command, ensure PostgreSQL is running and `DATABASE_URL` is available in your environment.
+For standalone execution, PostgreSQL must be available and `DATABASE_URL` must be configured in the environment.
 
-
-## 🗄️ Database Schema Migrations
+## 🧱 Database Schema Migrations
 
 SciPipe uses Alembic to manage version-controlled database schema changes.
 
-The initial migration creates the following tables:
+The initial migration creates:
 
 - `pipeline_runs`
 - `validation_results`
 - `column_statistics`
 
-### Migration workflow
+The `alembic_version` table tracks the applied migration revision.
 
-Database migrations are applied automatically when the SciPipe pipeline initializes its database connection. This keeps the database schema synchronized with the version of the application being executed.
+Database migrations are applied automatically during pipeline database initialization, before execution results are persisted.
 
-For a new deployment:
+Migration files are maintained in:
 
-1. Copy `.env.example` to `.env`.
-2. Configure the PostgreSQL connection settings in `.env`.
-3. Start the application using the Docker Compose instructions below.
-4. SciPipe applies the migrations before persisting pipeline execution results.
+```text
+migrations/
+└── versions/
+```
 
-Migration files are maintained in `migrations/versions/`.
+## ☁️ Cloud Execution
 
+SciPipe supports on-demand cloud execution through **GitHub Actions**, using a production Docker image and a managed Neon PostgreSQL database.
+
+### Execution workflow
+
+1. A workflow is manually triggered through GitHub Actions.
+2. The repository is checked out.
+3. The production Docker image is built.
+4. The pipeline runs inside the container.
+5. SciPipe connects to Neon PostgreSQL using the `DATABASE_URL` repository secret.
+6. Alembic applies database migrations when required.
+7. Execution metadata, validation results, and column statistics are persisted in PostgreSQL.
+
+### Cloud architecture
+
+```mermaid
+flowchart TD
+    A["GitHub Actions<br/>Manual Trigger"] --> B["Checkout Repository"]
+    B --> C["Build Production Docker Image"]
+    C --> D["Execute SciPipe CLI"]
+    D --> E["ROOT Data Ingestion"]
+    E --> F["Validation and Processing"]
+    F --> G["Statistical Analysis"]
+    D --> H["Alembic Migrations"]
+    H --> I[("Neon PostgreSQL")]
+    G --> I
+```
+
+### Cloud configuration
+
+The workflow is located at:
+
+```text
+.github/workflows/cloud-run.yml
+```
+
+Configure a GitHub Actions repository secret named:
+
+```text
+DATABASE_URL
+```
+
+Use the PostgreSQL connection string supplied by Neon. Keep credentials in GitHub Secrets rather than committing them to the repository.
+
+To execute the cloud pipeline:
+
+1. Open the repository's **Actions** tab.
+2. Select **Run SciPipe in the Cloud**.
+3. Click **Run workflow** and select the `main` branch.
+4. Inspect the execution logs and final pipeline summary.
+
+### Verified cloud execution
+
+The cloud workflow was successfully executed using GitHub Actions and a production Docker container, with persistent records verified in Neon PostgreSQL.
+
+| Metric | Verified result |
+|---|---|
+| Input format | ROOT |
+| ROOT tree | `Events` |
+| Input records | 5 |
+| Input columns | 4 |
+| Output records | 5 |
+| Output columns | 4 |
+| Validation | Passed |
+| Rows removed | 0 |
+| Database persistence | Successful |
+| Database migration | Applied successfully |
+
+**Verified cloud execution record:**
+
+```text
+Run ID:
+71c9bb22-befc-42a6-a288-80eef537fe57
+
+Status: success
+Database: Neon PostgreSQL
+```
+
+The following database tables were verified in the Neon `public` schema:
+
+- `pipeline_runs`
+- `validation_results`
+- `column_statistics`
+- `alembic_version`
+
+The cloud workflow is an on-demand execution environment, not a continuously running web service. Pipeline files and reports generated inside the temporary container are not automatically retained as downloadable artifacts unless artifact upload is configured.
+
+**[View GitHub Actions execution history →](https://github.com/KavyaN506/SciPipe/actions)**
 
 ## 🐳 Docker Deployment
 
@@ -395,13 +422,17 @@ Run tests locally:
 python -m pytest tests/ -v
 ```
 
-<p align="center">
-  <img src="https://img.shields.io/badge/Automated%20Tests-70%20Passing-2ea44f?style=for-the-badge&logo=pytest&logoColor=white" />
-  <img src="https://img.shields.io/badge/Docker%20Testing-Passing-2496ED?style=for-the-badge&logo=docker&logoColor=white" />
-  <img src="https://img.shields.io/badge/GitHub%20Actions-Success-2088FF?style=for-the-badge&logo=githubactions&logoColor=white" />
-</p>
+The project has a verified suite of **70 passing tests**, covering:
 
-The 70-test suite covers CSV and ROOT ingestion, schema validation, scientific transformations, statistical analysis, visualization generation, JSON reporting, PostgreSQL persistence, CLI behavior, and end-to-end pipeline execution.
+- CSV and ROOT ingestion
+- Schema validation
+- Scientific transformations
+- Statistical analysis
+- Visualization generation
+- JSON reporting
+- PostgreSQL persistence
+- CLI behavior
+- End-to-end pipeline execution
 
 GitHub Actions automatically runs tests on pushes to `main` and pull requests targeting `main`.
 
@@ -414,6 +445,7 @@ GitHub Actions automatically runs tests on pushes to `main` and pull requests ta
 - The sample configurations and datasets demonstrate the workflow; they are not a complete experiment-specific physics analysis framework.
 - Statistical summaries are descriptive, not a substitute for domain-specific scientific inference.
 - PostgreSQL persistence requires a correctly configured database connection.
+- Cloud execution currently uses an on-demand GitHub Actions workflow rather than a continuously hosted service.
 
 ## 🧭 Roadmap
 
@@ -431,17 +463,17 @@ The following are planned extensions, not currently implemented features.
 
 SciPipe is a practical exploration of the intersection of **scientific computing and software engineering**.
 
-The project aims to develop a reproducible and extensible foundation for scientific data workflows while applying engineering practices such as modular architecture, automated testing, containerization, structured logging, and persistent metadata.
+The project aims to develop a reproducible and extensible foundation for scientific data workflows while applying engineering practices such as modular architecture, automated testing, containerization, structured logging, database migrations, and persistent metadata.
 
-It is being developed with an interest in scientific software and data-intensive research environments.
+It is being developed with an interest in scientific software, particle physics data workflows, and data-intensive research environments.
 
 ---
 
 <p align="center">
   <strong>Built with Python, scientific computing tools, and a passion for reproducible research. ⚛️</strong>
-  <br />
+  <br /><br />
   <sub>Developed by Kavya Nair</sub>
   <br /><br />
   <a href="https://github.com/KavyaN506/SciPipe">GitHub Repository</a> •
-  <a href="https://github.com/KavyaN506/SciPipe/actions">CI Pipeline</a>
+  <a href="https://github.com/KavyaN506/SciPipe/actions">GitHub Actions</a>
 </p>

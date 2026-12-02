@@ -1,0 +1,47 @@
+name: Run SciPipe in the Cloud
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scipipe-cloud-run
+  cancel-in-progress: false
+
+jobs:
+  run-pipeline:
+    name: Execute SciPipe with Neon PostgreSQL
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify database secret
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "DATABASE_URL secret is missing."
+            exit 1
+          fi
+          echo "Database connection secret is configured."
+
+      - name: Build production Docker image
+        run: |
+          docker build --target production -t scipipe-cloud:latest .
+
+      - name: Execute SciPipe pipeline
+        run: |
+          docker run --rm \
+            -e DATABASE_URL \
+            scipipe-cloud:latest \
+            run --config configs/root_postgres_pipeline.yaml
+
+      - name: Report completion
+        if: success()
+        run: echo "SciPipe cloud pipeline completed successfully."

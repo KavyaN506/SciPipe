@@ -40,3 +40,15 @@ logging:
 
 reporting:
   validation_report: reports/validation_report.json
+  summary_statistics: reports/summary_statistics.json
+  execution_metadata: reports/run_metadata.json
+  analysis_report: reports/analysis_report.json
+
+  visualization:
+    enabled: true
+    output_directory: reports/figures
+    columns:
+      - energy_gev
+      - eta
+      - weight
+    bins: 30

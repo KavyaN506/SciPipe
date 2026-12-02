@@ -2,6 +2,7 @@ import json
 import yaml
 import pytest
 import pandas as pd
+from pathlib import Path
 from scipipe.pipeline import run_pipeline
 from sqlalchemy import select
 
@@ -335,3 +336,85 @@ def test_pipeline_persists_run_to_database(
 
     finally:
         engine.dispose()
+
+
+def test_pipeline_generates_scientific_visualizations(tmp_path):
+    config_path = create_config(
+        tmp_path,
+        "event_id,energy_gev,eta,weight\n"
+        "1001,40.0,-1.2,0.95\n"
+        "1002,55.0,-0.5,0.98\n"
+        "1003,70.0,0.6,1.02\n"
+        "1004,85.0,1.3,1.05\n",
+    )
+
+    config = yaml.safe_load(config_path.read_text())
+
+    config["reporting"]["visualization"] = {
+        "enabled": True,
+        "output_directory": str(
+            tmp_path / "reports" / "figures"
+        ),
+        "columns": [
+            "energy_gev",
+            "eta",
+            "weight",
+        ],
+        "bins": 10,
+    }
+
+    config["reporting"]["analysis_report"] = str(
+        tmp_path / "reports" / "analysis_report.json"
+    )
+
+    config_path.write_text(yaml.safe_dump(config))
+
+    result = run_pipeline(config_path)
+
+    visualization = result["visualization"]
+
+    assert visualization["enabled"] is True
+    assert len(visualization["histograms"]) == 3
+
+    for figure_path in visualization["histograms"].values():
+        assert Path(figure_path).is_file()
+
+    heatmap_path = visualization["correlation_heatmap"]
+    assert heatmap_path is not None
+    assert Path(heatmap_path).is_file()
+
+    analysis_report_path = result["analysis_report_path"]
+    assert analysis_report_path is not None
+    assert Path(analysis_report_path).is_file()
+
+    with open(
+        analysis_report_path,
+        encoding="utf-8",
+    ) as file:
+        analysis_report = json.load(file)
+
+    assert analysis_report["dataset"]["rows"] == 4
+    assert analysis_report["visualization"]["enabled"] is True
+    assert len(
+        analysis_report["visualization"]["histograms"]
+    ) == 3
+
+    execution_output = result["execution_metadata"]["output"]
+
+    assert execution_output["visualization"]["enabled"] is True
+    assert execution_output["analysis_report"] == analysis_report_path
+
+
+def test_pipeline_runs_when_visualization_is_disabled(tmp_path):
+    config_path = create_config(
+        tmp_path,
+        "event_id,energy_gev\n"
+        "1001,40.0\n"
+        "1002,60.0\n",
+    )
+
+    result = run_pipeline(config_path)
+
+    assert result["visualization"]["enabled"] is False
+    assert result["analysis_report_path"] is None
+    assert result["analysis_report"] is None

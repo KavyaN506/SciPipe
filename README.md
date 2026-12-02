@@ -15,7 +15,7 @@
   <img src="https://img.shields.io/badge/ROOT-Data%20Support-6C3483" alt="ROOT Support" />
   <img src="https://img.shields.io/badge/Docker-Containerized-2496ED?logo=docker&logoColor=white" alt="Docker" />
   <img src="https://img.shields.io/badge/PostgreSQL-Integrated-4169E1?logo=postgresql&logoColor=white" alt="PostgreSQL" />
-  <img src="https://img.shields.io/badge/Tests-62%20passing-success?logo=pytest&logoColor=white" alt="Tests" />
+  <img src="https://img.shields.io/badge/Tests-70%20passing-success?logo=pytest&logoColor=white" alt="Tests" />
 </p>
 
 <p align="center">
@@ -91,6 +91,8 @@ The project focuses on software engineering principles used in scientific comput
 - Mean and standard deviation
 - Minimum and maximum values
 - Column-level statistical summaries
+- Numeric-variable histograms
+- Pearson correlation heatmap
 
 </td>
 </tr>
@@ -157,8 +159,8 @@ flowchart TD
 | 02 — Ingestion | Read CSV or ROOT datasets |
 | 03 — Validation | Evaluate data quality rules |
 | 04 — Processing | Transform and filter data |
-| 05 — Analysis | Calculate descriptive statistics |
-| 06 — Reporting | Generate validation reports and execution metadata |
+| 05 — Analysis | Calculate descriptive statistics and generate scientific plots |
+| 06 — Reporting | Generate validation, analysis, and execution metadata reports |
 | 07 — Persistence | Store execution and analysis information in PostgreSQL |
 
 ## 🧰 Technology Stack
@@ -212,6 +214,7 @@ SciPipe/
 ├── src/scipipe/
 │   ├── analysis/
 │   │   └── statistics.py
+│   │   └── visualization.py
 │   ├── database/
 │   │   ├── database.py
 │   │   ├── models.py
@@ -223,6 +226,7 @@ SciPipe/
 │   │   └── transforms.py
 │   ├── reporting/
 │   │   ├── json_report.py
+│   │   ├── analysis_report.py
 │   │   └── run_metadata.py
 │   ├── validation/
 │   │   └── schema.py
@@ -366,12 +370,12 @@ python -m pytest tests/ -v
 ```
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Automated%20Tests-62%20Passing-2ea44f?style=for-the-badge&logo=pytest&logoColor=white" />
+  <img src="https://img.shields.io/badge/Automated%20Tests-70%20Passing-2ea44f?style=for-the-badge&logo=pytest&logoColor=white" />
   <img src="https://img.shields.io/badge/Docker%20Testing-Passing-2496ED?style=for-the-badge&logo=docker&logoColor=white" />
   <img src="https://img.shields.io/badge/GitHub%20Actions-Success-2088FF?style=for-the-badge&logo=githubactions&logoColor=white" />
 </p>
 
-The test suite covers ingestion, validation, transformations, statistics, reporting, database operations, CLI behavior, and pipeline execution.
+The 70-test suite covers CSV and ROOT ingestion, schema validation, scientific transformations, statistical analysis, visualization generation, JSON reporting, PostgreSQL persistence, CLI behavior, and end-to-end pipeline execution.
 
 GitHub Actions automatically runs tests on pushes to `main` and pull requests targeting `main`.
 

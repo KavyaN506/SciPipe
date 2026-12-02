@@ -21,6 +21,8 @@ import pandas as pd
 from scipipe.analysis.statistics import (
     calculate_summary_statistics,
 )
+from scipipe.analysis.visualization import generate_analysis_plots
+from scipipe.reporting.analysis_report import write_analysis_report
 from scipipe.config import load_config
 from scipipe.ingestion.csv_reader import read_csv_dataset
 from scipipe.ingestion.root_reader import read_root_dataset
@@ -296,7 +298,64 @@ def run_pipeline(
         )
 
     statistics_path = str(statistics_file.resolve())
+    # --------------------------------------------------
+    # 5B. SCIENTIFIC VISUALIZATION AND ANALYSIS REPORT
+    # --------------------------------------------------
 
+    visualization_config = reporting_config.get(
+        "visualization",
+        {},
+    )
+
+    visualization_result = {
+        "enabled": False,
+        "histograms": {},
+        "correlation_heatmap": None,
+        "correlation_columns": [],
+        "skipped_columns": [],
+    }
+
+    analysis_report_path = None
+
+    if visualization_config.get("enabled", False):
+        logger.info(
+            "Starting scientific visualization."
+        )
+
+        visualization_result = {
+            "enabled": True,
+            **generate_analysis_plots(
+                processed_dataframe,
+                output_directory=visualization_config.get(
+                    "output_directory",
+                    "reports/figures",
+                ),
+                columns=visualization_config.get("columns"),
+                bins=visualization_config.get("bins", 30),
+            ),
+        }
+
+        analysis_report_path = write_analysis_report(
+            summary_statistics=summary_statistics,
+            visualization=visualization_result,
+            output_path=reporting_config.get(
+                "analysis_report",
+                "reports/analysis_report.json",
+            ),
+            dataset={
+                "rows": len(processed_dataframe),
+                "columns": list(
+                    processed_dataframe.columns
+                ),
+                "input_format": input_format,
+            },
+        )
+
+        logger.info(
+            "Scientific visualization completed. "
+            "Analysis report: %s",
+            analysis_report_path,
+        )
     # --------------------------------------------------
     # 6. SAVE VALIDATION REPORT
     # --------------------------------------------------
@@ -304,6 +363,12 @@ def run_pipeline(
     metadata["processing"] = processing_metadata
     metadata["summary_statistics"] = summary_statistics
     metadata["statistics_path"] = statistics_path
+    metadata["visualization"] = visualization_result
+    metadata["analysis_report_path"] = (
+       str(analysis_report_path)
+       if analysis_report_path
+       else None
+    )
     metadata["output"] = output_path
 
     saved_report = write_validation_report(
@@ -357,6 +422,12 @@ def run_pipeline(
                 saved_report.resolve()
             ),
             "statistics_report": statistics_path,
+            "visualization": visualization_result,
+            "analysis_report": (
+                str(analysis_report_path)
+                if analysis_report_path
+                else None
+            ),
         },
     }
 
@@ -440,6 +511,17 @@ def run_pipeline(
         "output_path": output_path,
         "summary_statistics": summary_statistics,
         "statistics_path": statistics_path,
+        "visualization": visualization_result,
+        "analysis_report": (
+            str(analysis_report_path)
+            if analysis_report_path
+            else None
+        ),
+        "analysis_report_path": (
+            str(analysis_report_path)
+            if analysis_report_path
+            else None
+        ),
         "execution_metadata": execution_metadata,
         "execution_metadata_path": str(
             saved_execution_metadata.resolve()

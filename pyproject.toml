@@ -15,6 +15,7 @@ dependencies = [
     "uproot",
     "awkward",
     "sqlalchemy",
+    "alembic",
     "psycopg[binary]",
     "pyyaml",
     "python-dotenv",

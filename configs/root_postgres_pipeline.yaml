@@ -50,4 +50,3 @@ reporting:
 database:
   enabled: true
   url_env: DATABASE_URL
-  create_tables: true

@@ -1,12 +1,13 @@
 
 import os
 from collections.abc import Generator
+from pathlib import Path
 
+from alembic import command
+from alembic.config import Config
 from sqlalchemy import create_engine
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, sessionmaker
-
-from scipipe.database.models import Base
 
 
 def get_database_url() -> str:
@@ -34,6 +35,29 @@ def create_database_engine(
         pool_pre_ping=True,
     )
 
+def run_database_migrations(engine: Engine) -> None:
+    """Apply pending Alembic migrations to the database."""
+
+    project_root = Path.cwd()
+    alembic_ini = project_root / "alembic.ini"
+
+    if not alembic_ini.is_file():
+        package_root = Path(__file__).resolve().parents[3]
+        alembic_ini = package_root / "alembic.ini"
+
+    if not alembic_ini.is_file():
+        raise FileNotFoundError(
+            f"Alembic configuration not found. Checked: "
+            f"{project_root / 'alembic.ini'} and "
+            f"{package_root / 'alembic.ini'}"
+        )
+
+    config = Config(str(alembic_ini))
+
+    with engine.begin() as connection:
+        config.attributes["connection"] = connection
+        command.upgrade(config, "head")
+
 
 def create_session_factory(
     engine: Engine,
@@ -45,12 +69,6 @@ def create_session_factory(
         autoflush=False,
         expire_on_commit=False,
     )
-
-
-def create_database_tables(engine: Engine) -> None:
-    """Create all registered SciPipe database tables."""
-
-    Base.metadata.create_all(engine)
 
 
 def get_session(

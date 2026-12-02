@@ -11,8 +11,8 @@ from dotenv import load_dotenv
 
 from scipipe.database.database import (
     create_database_engine,
-    create_database_tables,
     create_session_factory,
+    run_database_migrations,
 )
 from scipipe.database.repository import save_pipeline_run
 import awkward as ak
@@ -471,8 +471,7 @@ def run_pipeline(
         engine = create_database_engine(database_url)
 
         try:
-            if database_config.get("create_tables", True):
-                create_database_tables(engine)
+            run_database_migrations(engine)
 
             session_factory = create_session_factory(engine)
 

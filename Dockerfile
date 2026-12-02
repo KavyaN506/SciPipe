@@ -18,7 +18,8 @@ RUN pip install --no-cache-dir .
 COPY configs/ configs/
 COPY data/ data/
 COPY scripts/ scripts/
-
+COPY alembic.ini .
+COPY migrations/ migrations/
 # Create artifact directories
 RUN mkdir -p reports logs data/processed
 

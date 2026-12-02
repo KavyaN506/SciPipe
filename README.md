@@ -188,6 +188,7 @@ flowchart TD
 | pytest | Automated testing |
 | Docker / Compose | Containerization and orchestration |
 | GitHub Actions | Continuous integration |
+| Alembic | Version-controlled database schema migrations |
 
 ## 📁 Project Structure
 
@@ -319,6 +320,31 @@ python -m scipipe.cli run --config configs/root_postgres_pipeline.yaml
 ```
 
 For the standalone command, ensure PostgreSQL is running and `DATABASE_URL` is available in your environment.
+
+
+## 🗄️ Database Schema Migrations
+
+SciPipe uses Alembic to manage version-controlled database schema changes.
+
+The initial migration creates the following tables:
+
+- `pipeline_runs`
+- `validation_results`
+- `column_statistics`
+
+### Migration workflow
+
+Database migrations are applied automatically when the SciPipe pipeline initializes its database connection. This keeps the database schema synchronized with the version of the application being executed.
+
+For a new deployment:
+
+1. Copy `.env.example` to `.env`.
+2. Configure the PostgreSQL connection settings in `.env`.
+3. Start the application using the Docker Compose instructions below.
+4. SciPipe applies the migrations before persisting pipeline execution results.
+
+Migration files are maintained in `migrations/versions/`.
+
 
 ## 🐳 Docker Deployment
 
